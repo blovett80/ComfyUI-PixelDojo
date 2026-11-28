@@ -4,10 +4,14 @@ A ComfyUI extension for using PixelDojo's Flux API to generate high-quality imag
 
 Repository: https://github.com/blovett80/ComfyUI-PixelDojo
 License: MIT
+
+The GitHub repository is the copy people install (ComfyUI Manager or git
+clone). This file in the PixelDojo repo is a mirror: keep the two identical.
 """
 
 import os
 import json
+import time
 import requests
 from PIL import Image
 import io
@@ -66,14 +70,23 @@ class PixelDojoAPI:
             "Content-Type": "application/json"
         }
 
+        # Each node model name -> (public API model id, pinned FLUX variant).
+        api_models = {
+            "flux-pro": ("flux", "black-forest-labs/flux-pro"),
+            "flux-1.1-pro": ("flux-1.1-pro", None),
+            "flux-1.1-pro-ultra": ("flux-1.1-pro-ultra", None),
+            "flux-dev-single-lora": ("flux", "black-forest-labs/flux-dev-lora"),
+        }
+        api_id, variant = api_models[model]
+
         payload = {
             "prompt": prompt,
-            "model": model,
             "aspect_ratio": aspect_ratio,
-            "num_outputs": num_outputs,
             "output_format": "png",
             "output_quality": 100,
         }
+        if variant:
+            payload["model"] = variant
 
         # Add optional parameters if provided
         if seed is not None and seed > 0:
@@ -98,33 +111,56 @@ class PixelDojoAPI:
             # If we can't extract a URL, return the original data for error reporting
             return str(img_data)
 
-        try:
-            response = requests.post(
-                "https://pixeldojo.ai/api/v1/flux",
+        def read(response):
+            try:
+                data = response.json()
+            except ValueError:
+                raise ValueError(f"API Error: {response.status_code}")
+            if response.status_code >= 400:
+                err = data.get("error")
+                message = err.get("message") if isinstance(err, dict) else err
+                raise ValueError(f"API Error: {message or response.status_code}")
+            return data
+
+        def run_once(body):
+            # ?wait=60 holds the request until the image is done.
+            data = read(requests.post(
+                f"https://pixeldojo.ai/api/v1/models/{api_id}/run?wait=60",
                 headers=headers,
-                json=payload,
-                timeout=600  # 10 minutes timeout
-            )
+                json=body,
+                timeout=120,
+            ))
+            # Still running past the wait: poll the job, up to 10 more minutes.
+            status_url = data.get("statusUrl") or f"https://pixeldojo.ai/api/v1/jobs/{data.get('jobId')}"
+            for _ in range(120):
+                if data.get("status") in ("completed", "failed"):
+                    break
+                time.sleep(5)
+                data = read(requests.get(status_url, headers=headers, timeout=60))
+            if data.get("status") == "failed":
+                raise ValueError(f"API Error: {data.get('error') or 'The image could not be made.'}")
+            if data.get("status") != "completed":
+                raise ValueError(f"The image is still being made. Check {status_url}")
+            return (data.get("output") or {}).get("images") or []
 
-            if response.status_code != 200:
-                error_message = f"API Error: {response.status_code}"
+        try:
+            # One run per image, as the old endpoint did. A failed image keeps
+            # the ones already made (and paid for).
+            urls = []
+            errors = []
+            for i in range(num_outputs):
+                body = dict(payload)
+                if "seed" in body:
+                    body["seed"] = payload["seed"] + i
                 try:
-                    error_data = response.json()
-                    if "error" in error_data and "message" in error_data["error"]:
-                        error_message = f"API Error: {error_data['error']['message']}"
-                except:
-                    pass
-                raise ValueError(error_message)
+                    urls.extend(run_once(body))
+                except (ValueError, requests.exceptions.RequestException) as e:
+                    errors.append(str(e))
+                    print(f"Image {i + 1} failed: {e}")
+            if not urls:
+                raise ValueError(errors[0] if errors else "No images found in API response")
+            data = {"images": urls}
 
-            # Parse response
-            data = response.json()
-            
-            # Debug the response structure if needed
-            print(f"API Response: {json.dumps(data, indent=2)}")
-            
-            if "images" not in data or not data["images"]:
-                raise ValueError(f"No images found in API response: {json.dumps(data, indent=2)}")
-            
             # Process all returned images
             images = []
             for img_data in data.get("images", []):
