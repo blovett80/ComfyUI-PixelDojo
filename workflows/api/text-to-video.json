@@ -1,0 +1,24 @@
+{
+  "prompt": {
+    "1": {
+      "class_type": "PixelDojoGenerateVideo",
+      "inputs": {
+        "prompt": "Wide aerial shot of orange sand dunes in the desert, the camera drifts gently forward, long morning shadows, no people.",
+        "duration": 2,
+        "aspect_ratio": "16:9"
+      }
+    },
+    "2": {
+      "class_type": "SaveVideo",
+      "inputs": {
+        "video": [
+          "1",
+          0
+        ],
+        "filename_prefix": "dojo/text-to-video",
+        "format": "mp4",
+        "format.codec": "auto"
+      }
+    }
+  }
+}

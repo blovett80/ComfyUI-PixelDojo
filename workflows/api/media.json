@@ -1,0 +1,133 @@
+{
+  "prompt": {
+    "1": {
+      "class_type": "PixelDojoGenerateImage",
+      "inputs": {
+        "prompt": "Cinematic photograph of a single glossy turquoise vintage camper van parked in a sunlit desert beside tall saguaro cacti, sandstone mesas in the distance, dramatic clouds, no people or lettering",
+        "aspect_ratio": "16:9"
+      }
+    },
+    "2": {
+      "class_type": "SaveImage",
+      "inputs": {
+        "images": [
+          "1",
+          0
+        ],
+        "filename_prefix": "dojo/original"
+      }
+    },
+    "3": {
+      "class_type": "PixelDojoEditImage",
+      "inputs": {
+        "image": [
+          "1",
+          0
+        ],
+        "prompt": "Change the paint of the van to bright orange. Preserve the composition, desert and lighting."
+      }
+    },
+    "4": {
+      "class_type": "SaveImage",
+      "inputs": {
+        "images": [
+          "3",
+          0
+        ],
+        "filename_prefix": "dojo/edited"
+      }
+    },
+    "5": {
+      "class_type": "PixelDojoGenerateVideo",
+      "inputs": {
+        "image": [
+          "3",
+          0
+        ],
+        "prompt": "Slow camera push in toward the parked camper van, desert grass moves gently in the breeze. Stable shot.",
+        "duration": 3,
+        "aspect_ratio": "16:9"
+      }
+    },
+    "6": {
+      "class_type": "SaveVideo",
+      "inputs": {
+        "video": [
+          "5",
+          0
+        ],
+        "filename_prefix": "dojo/animated",
+        "format": "mp4",
+        "format.codec": "auto"
+      }
+    },
+    "7": {
+      "class_type": "PixelDojoEditVideo",
+      "inputs": {
+        "video": [
+          "5",
+          0
+        ],
+        "prompt": "Turn the desert sky into a dramatic pink and violet sunset. Keep the van, scene and camera movement.",
+        "save_audio": true
+      }
+    },
+    "8": {
+      "class_type": "SaveVideo",
+      "inputs": {
+        "video": [
+          "7",
+          0
+        ],
+        "filename_prefix": "dojo/video-edit",
+        "format": "mp4",
+        "format.codec": "auto"
+      }
+    },
+    "9": {
+      "class_type": "PixelDojoExtendVideo",
+      "inputs": {
+        "video": [
+          "5",
+          0
+        ],
+        "prompt": "Continue the same gentle camera motion toward the van without any cuts.",
+        "extension_duration": 2
+      }
+    },
+    "10": {
+      "class_type": "SaveVideo",
+      "inputs": {
+        "video": [
+          "9",
+          0
+        ],
+        "filename_prefix": "dojo/extended",
+        "format": "mp4",
+        "format.codec": "auto"
+      }
+    },
+    "11": {
+      "class_type": "PixelDojoUpscaleVideo",
+      "inputs": {
+        "video": [
+          "5",
+          0
+        ],
+        "target": "1080p"
+      }
+    },
+    "12": {
+      "class_type": "SaveVideo",
+      "inputs": {
+        "video": [
+          "11",
+          0
+        ],
+        "filename_prefix": "dojo/upscaled",
+        "format": "mp4",
+        "format.codec": "auto"
+      }
+    }
+  }
+}

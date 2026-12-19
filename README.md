@@ -1,142 +1,56 @@
 # ComfyUI-PixelDojo
 
-A ComfyUI extension for using PixelDojo's Flux API to generate high-quality images directly within ComfyUI workflows.
+Generate a still, edit it, animate it, and process the clip using native ComfyUI connections. PixelDojo runs the models remotely. Existing workflows using the PixelDojo Image Generator (Flux and LoRA) can keep using it.
 
-![PixelDojo ComfyUI Integration](https://pixeldojo.ai/images/comfyui-banner.jpg)
+## Install or update
 
-## Features
+Use a recent ComfyUI with native VIDEO support (tested with 0.49.0), Python 3.10+ and a [PixelDojo API key](https://pixeldojo.ai/api-platform). From the ComfyUI directory, run one of these commands.
 
-- Access PixelDojo's powerful image generation models in ComfyUI
-- Includes support for all Flux models (flux-pro, flux-1.1-pro, flux-1.1-pro-ultra)
-- LoRA support with flux-dev-single-lora model
-- Seamless integration with other ComfyUI nodes
-- Simple API key setup
-- Multiple example workflows included
-
-## What's new
-
-**November 2026:** the node now uses PixelDojo's current API. The address it used before was retired, so older copies of this node stop working. Update the node to keep generating: in ComfyUI Manager choose Update, or run `git pull` in the `ComfyUI-PixelDojo` folder, then restart ComfyUI. Your workflows open as before. If an image takes longer than a minute, the node now waits for it. If one image in a batch fails, you still get the others, and the console shows why it failed.
-
-## Requirements
-
-- ComfyUI installed and working
-- A PixelDojo account with credits
-- API key from PixelDojo
-
-## Installation
-
-### Method 1: Install via ComfyUI Manager (Recommended)
-
-If you have the ComfyUI Manager installed:
-
-1. Open ComfyUI and navigate to the Manager tab
-2. Search for "PixelDojo"
-3. Click "Install"
-4. Restart ComfyUI
-
-### Method 2: Manual Installation
-
-1. Navigate to your ComfyUI custom_nodes folder
-2. Clone this repository:
-```bash
-cd custom_nodes
-git clone https://github.com/blovett80/ComfyUI-PixelDojo
+```sh
+# First install
+git clone https://github.com/blovett80/ComfyUI-PixelDojo custom_nodes/ComfyUI-PixelDojo
+# Update an existing Git installation
+git -C custom_nodes/ComfyUI-PixelDojo pull --ff-only
 ```
-3. Restart ComfyUI
 
-## Setting Up Your API Key
+Alternatively, extract [ComfyUI-PixelDojo.zip](https://github.com/blovett80/ComfyUI-PixelDojo/releases/latest/download/ComfyUI-PixelDojo.zip) into `custom_nodes`. Keep just one copy of the extension. Back up any local key file before replacing a folder.
 
-You have three options to set up your PixelDojo API key:
+Set `PIXELDOJO_API_KEY` in the environment of the process running ComfyUI, or put the key alone in `custom_nodes/ComfyUI-PixelDojo/pixeldojo_api_key.txt`. The environment takes precedence. Restart ComfyUI and refresh the browser. Only use a server you trust. Anyone who can queue workflows on it can spend your credits.
 
-### Option 1: Environment Variable (Recommended)
+## Try the nodes
 
-Set the `PIXELDOJO_API_KEY` environment variable to your API key before starting ComfyUI.
+Search for **PixelDojo**. Connect **Credit Balance** to **Preview Any** and queue once to verify your key without generating media.
 
-### Option 2: API Key File
+| Node | Inputs | Output | PixelDojo model |
+| --- | --- | --- | --- |
+| Generate Image | Prompt and aspect ratio | IMAGE | p-image |
+| Edit Image | One image and an instruction | IMAGE | p-image-edit |
+| Generate Video / Animate Image | Prompt, seconds, aspect ratio and optional starting image | VIDEO | p-video |
+| Edit Video | Clip, instruction and audio preference | VIDEO | p-video-edit |
+| Extend Video | Clip, prompt and additional seconds | VIDEO | grok-video-extend |
+| Upscale Video | Clip and target resolution | VIDEO | p-video-upscale |
+| Credit Balance | None | FLOAT | Account credits |
 
-Create a file named `pixeldojo_api_key.txt` in the root directory of the ComfyUI-PixelDojo extension and paste your API key in it.
+For a first animation, connect **Generate Image → Generate Video / Animate Image → Save Video**. Describe the scene in the first prompt and the motion in the second. To process an existing clip, connect **Load Video → Edit Video → Save Video**. Attach Save Image or Save Video wherever you need a permanent copy. Intermediate videos use ComfyUI's temporary directory.
 
-### Option 3: Direct Input
+Each executed media node sends its prompt and any connected source media to PixelDojo and can spend credits. Use a single image (up to 50 MB encoded) or a short clip (up to 200 MB encoded). Individual models have additional limits. Upscale targets are approximate. A 1280 × 704 test clip produced 1940 × 1068 at the 1080p setting. Check the [model catalog](https://pixeldojo.ai/api/v1/models) for pricing. ComfyUI may reuse unchanged outputs. Interrupting a workflow stops local waiting and may leave a billable remote job running. Check your jobs before retrying.
 
-Enter your API key directly in the `api_key_override` field in the PixelDojo node in ComfyUI.
+## Examples
 
-## Getting Your API Key
+The [basic](workflows/basic_pixeldojo.json), [advanced](workflows/advanced_pixeldojo.json) and [LoRA](workflows/lora_pixeldojo.json) workflows use the original Flux node. Leave its legacy `api_key_override` blank. Values entered there can appear in saved workflows and metadata. The seven new nodes have no key widget.
 
-1. Log in to your PixelDojo account
-2. Navigate to the API Platform section at https://pixeldojo.ai/api-platform/api-keys
-3. Click "Create API Key" and give it a name
-4. Copy the API key immediately (you won't be able to see it again)
+The files under [workflows/api](workflows/api) are complete HTTP request bodies for ComfyUI's local queue. Use them from the extension directory with a running server. This example checks credits only.
 
-## Usage
+```sh
+curl -fsS -H 'Content-Type: application/json' --data-binary @workflows/api/credits.json http://127.0.0.1:8188/prompt
+```
 
-After installation, you'll find the "PixelDojo Image Generator" node in the "PixelDojo" category in the node browser.
+Read the result at `/history/<prompt_id>`. To run a paid example, substitute `text-to-video.json` (one generation) or `media.json` (six generations). The latter generates a camper van, changes its color, animates it, then edits, extends and upscales the animation in three separate branches. Look in ComfyUI's `output/dojo` directory.
 
-### Basic Usage
+## Offline test
 
-1. Add the "PixelDojo Image Generator" node to your workflow
-2. Enter your prompt and select your desired model and aspect ratio
-3. Connect the output to a "Preview Image" node or any other ComfyUI node that accepts images
-4. Run the workflow
+With FFmpeg on PATH, run `python tests/check_nodes.py` using ComfyUI's Python environment. Set `COMFYUI_ROOT` to your ComfyUI checkout if installed outside custom_nodes. The test uses local media and mocks PixelDojo requests.
 
-### Parameters
+[Report an issue](https://github.com/blovett80/ComfyUI-PixelDojo/issues) with your ComfyUI version and the error message. Remove credentials and private media links first.
 
-- **prompt**: The text prompt for image generation
-- **model**: The PixelDojo model to use (flux-pro, flux-1.1-pro, flux-1.1-pro-ultra, flux-dev-single-lora)
-- **aspect_ratio**: The aspect ratio for generated images (1:1, 16:9, 9:16, etc.)
-- **num_outputs**: Number of images to generate (1-4)
-- **api_key_override**: Optional field to directly input your API key
-- **seed**: Random seed for reproducible results (optional)
-- **lora_weights**: LoRA model to use (required when using flux-dev-single-lora model)
-- **lora_scale**: Strength of the LoRA effect (0.0-1.0)
-
-## Example Workflows
-
-This extension includes several example workflows in the `workflows` folder:
-
-- **basic_pixeldojo.json**: Simple workflow demonstrating basic image generation
-- **advanced_pixeldojo.json**: Workflow showing integration with upscaling nodes
-- **lora_pixeldojo.json**: Example of using LoRA models with PixelDojo
-
-To use an example workflow:
-1. In ComfyUI, click the "Load" button
-2. Navigate to the `ComfyUI-PixelDojo/workflows` folder
-3. Select one of the example workflows
-
-## Credit Usage
-
-Each image generated by the PixelDojo API uses credits from your PixelDojo account:
-- flux-pro, flux-1.1-pro, flux-dev-single-lora: 1 credit per image
-- flux-1.1-pro-ultra: 1.5 credits per image
-
-You need enough credits in your account to run the node.
-
-## Notes on Image Storage
-
-Images generated through the API are kept on PixelDojo servers for 1 hour. The node downloads each image as soon as it is ready. When you save images through ComfyUI, they are saved locally on your computer.
-
-## Troubleshooting
-
-### API Key Issues
-
-If you see an error about your API key:
-- Verify your API key is correct
-- Ensure you have enough credits in your account
-
-### No Images Generated
-
-If no images are returned:
-- Check your prompt for potential content policy violations
-- Verify your internet connection
-- Check the ComfyUI console for detailed error messages
-
-## Support
-
-For issues with the ComfyUI extension:
-- Open an issue on our [GitHub repository](https://github.com/blovett80/ComfyUI-PixelDojo)
-
-For questions about PixelDojo or API credits:
-- Contact PixelDojo support through your account dashboard
-
-## License
-
-MIT License 
+[MIT license](LICENSE)
